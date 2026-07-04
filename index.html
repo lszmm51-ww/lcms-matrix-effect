@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LC-MS 基质效应科普动画</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#060b1a;font-family:'Microsoft YaHei','PingFang SC',sans-serif;color:#d0d8f0;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:20px}
+h1{font-size:28px;background:linear-gradient(135deg,#4fc3f7,#ab47bc,#ef5350);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:8px;text-align:center}
+.subtitle{font-size:14px;color:#6b7a99;margin-bottom:40px;text-align:center}
+.cards{display:flex;gap:24px;flex-wrap:wrap;justify-content:center;max-width:900px}
+.card{background:rgba(14,20,50,0.9);border:1px solid rgba(79,195,247,0.15);border-radius:16px;padding:28px;width:400px;cursor:pointer;transition:all .3s;text-decoration:none;color:#d0d8f0;display:block}
+.card:hover{border-color:rgba(79,195,247,0.4);box-shadow:0 0 30px rgba(79,195,247,0.1);transform:translateY(-4px)}
+.card h2{font-size:18px;color:#4fc3f7;margin-bottom:10px}
+.card p{font-size:13px;color:#8892b0;line-height:1.7;margin-bottom:14px}
+.card .tags{display:flex;gap:8px;flex-wrap:wrap}
+.card .tag{font-size:11px;padding:3px 10px;border-radius:12px;background:rgba(79,195,247,0.1);color:#4fc3f7;border:1px solid rgba(79,195,247,0.15)}
+.card:nth-child(2) h2{color:#ce93d8}
+.card:nth-child(2) .tag{background:rgba(171,71,188,0.1);color:#ce93d8;border-color:rgba(171,71,188,0.15)}
+.footer{margin-top:40px;font-size:12px;color:#4a5270;text-align:center}
+.watermark{position:fixed;top:16px;right:20px;font-size:14px;letter-spacing:2px;color:rgba(255,255,255,0.18);pointer-events:none;z-index:9999}
+</style>
+</head>
+<body>
+<div class="watermark">王葳制作</div>
+<h1>LC-MS 基质效应科普动画</h1>
+<p class="subtitle">蛋白质与盐在质谱分析中的离子抑制机制 — 交互式可视化</p>
+<div class="cards">
+  <a class="card" href="protein-salt-matrix-effect.html">
+    <h2>蛋白与盐的基质效应</h2>
+    <p>观察蛋白质在不同盐浓度下的盐溶/盐析效应。拖动滑块调节盐浓度，实时观看粒子运动、水合层变化和溶解度曲线。</p>
+    <div class="tags">
+      <span class="tag">盐溶效应</span>
+      <span class="tag">盐析效应</span>
+      <span class="tag">水合层</span>
+      <span class="tag">溶解度曲线</span>
+    </div>
+  </a>
+  <a class="card" href="lcms-ion-suppression.html">
+    <h2>LC-MS 基质效应：离子抑制</h2>
+    <p>从ESI电喷雾电离到质谱检测全流程可视化。四阶段演示蛋白质和盐如何在液滴蒸发过程中竞争电荷、形成加合物、抑制分析物信号。</p>
+    <div class="tags">
+      <span class="tag">ESI电离</span>
+      <span class="tag">离子抑制</span>
+      <span class="tag">加合物</span>
+      <span class="tag">质谱图</span>
+    </div>
+  </a>
+</div>
+<p class="footer">No install required. Open in any modern browser.</p>
+</body>
+</html>

@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>蛋白与盐的基质效应动画</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0a0e27;
+    font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+    color: #e0e8ff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  .header {
+    text-align: center;
+    padding: 20px 20px 10px;
+  }
+  .header h1 {
+    font-size: 28px;
+    background: linear-gradient(135deg, #64ffda, #7c4dff, #ff6e9c);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 6px;
+  }
+  .header p {
+    font-size: 14px;
+    color: #8892b0;
+  }
+  .main-container {
+    display: flex;
+    gap: 20px;
+    padding: 10px 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 1300px;
+  }
+  .canvas-wrapper {
+    position: relative;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 0 40px rgba(100, 255, 218, 0.1);
+  }
+  canvas {
+    display: block;
+    border-radius: 16px;
+  }
+  .side-panel {
+    width: 320px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .card {
+    background: rgba(17, 24, 60, 0.85);
+    border: 1px solid rgba(100, 255, 218, 0.15);
+    border-radius: 14px;
+    padding: 20px;
+    backdrop-filter: blur(10px);
+  }
+  .card h3 {
+    font-size: 15px;
+    color: #64ffda;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card h3 .icon { font-size: 18px; }
+  .slider-group {
+    margin-bottom: 16px;
+  }
+  .slider-group label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    margin-bottom: 8px;
+    color: #a0aec0;
+  }
+  .slider-group label span.val {
+    color: #64ffda;
+    font-weight: bold;
+    font-size: 14px;
+  }
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(90deg, #1a2a5e, #7c4dff, #ff6e9c);
+    outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #64ffda;
+    cursor: pointer;
+    box-shadow: 0 0 10px rgba(100, 255, 218, 0.5);
+  }
+  .status-box {
+    padding: 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.7;
+    transition: all 0.5s ease;
+  }
+  .status-box.salt-in {
+    background: rgba(100, 255, 218, 0.08);
+    border: 1px solid rgba(100, 255, 218, 0.25);
+  }
+  .status-box.transition {
+    background: rgba(124, 77, 255, 0.08);
+    border: 1px solid rgba(124, 77, 255, 0.25);
+  }
+  .status-box.salt-out {
+    background: rgba(255, 110, 156, 0.08);
+    border: 1px solid rgba(255, 110, 156, 0.25);
+  }
+  .status-box .phase-title {
+    font-size: 16px;
+    font-weight: bold;
+    margin-bottom: 6px;
+  }
+  .status-box.salt-in .phase-title { color: #64ffda; }
+  .status-box.transition .phase-title { color: #b388ff; }
+  .status-box.salt-out .phase-title { color: #ff6e9c; }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #a0aec0;
+  }
+  .legend-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .legend-dot.protein { background: radial-gradient(circle at 35% 35%, #ff9cf5, #c56cf0, #8e44ad); box-shadow: 0 0 6px rgba(197,108,240,0.4); }
+  .legend-dot.na { background: radial-gradient(circle at 35% 35%, #7ecbff, #3498db); box-shadow: 0 0 4px rgba(52,152,219,0.4); }
+  .legend-dot.cl { background: radial-gradient(circle at 35% 35%, #7dffca, #2ecc71); box-shadow: 0 0 4px rgba(46,204,113,0.4); }
+  .legend-dot.water { background: radial-gradient(circle at 35% 35%, rgba(100,180,255,0.6), rgba(60,120,200,0.3)); box-shadow: 0 0 4px rgba(100,180,255,0.3); }
+  .legend-dot.hydration { border: 2px solid rgba(100,255,218,0.5); background: rgba(100,255,218,0.08); }
+  .info-text {
+    font-size: 12px;
+    color: #6b7a99;
+    line-height: 1.7;
+  }
+  .info-text strong { color: #a0aec0; }
+  .curve-container {
+    margin-top: 8px;
+  }
+  .curve-canvas {
+    width: 100%;
+    border-radius: 8px;
+    background: rgba(10,14,39,0.6);
+  }
+  .btn-group {
+    display: flex;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .btn {
+    flex: 1;
+    padding: 10px;
+    border: 1px solid rgba(100,255,218,0.3);
+    border-radius: 8px;
+    background: rgba(100,255,218,0.06);
+    color: #64ffda;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.3s;
+    text-align: center;
+  }
+  .btn:hover {
+    background: rgba(100,255,218,0.15);
+    box-shadow: 0 0 15px rgba(100,255,218,0.1);
+  }
+  .btn.active {
+    background: rgba(100,255,218,0.2);
+    border-color: #64ffda;
+  }
+  .meter {
+    height: 8px;
+    border-radius: 4px;
+    background: rgba(255,255,255,0.05);
+    margin-top: 6px;
+    overflow: hidden;
+  }
+  .meter-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.5s ease, background 0.5s ease;
+  }
+  .meter-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #6b7a99;
+    margin-top: 3px;
+  }
+  @media (max-width: 900px) {
+    .main-container { flex-direction: column; align-items: center; }
+    .side-panel { width: 100%; max-width: 600px; }
+  }
+  .watermark{position:fixed;top:16px;right:20px;font-size:14px;letter-spacing:2px;color:rgba(255,255,255,0.18);font-family:'Microsoft YaHei','PingFang SC',sans-serif;pointer-events:none;z-index:9999;text-shadow:0 0 8px rgba(100,255,218,0.1)}
+</style>
+</head>
+<body>
+
+<div class="watermark">王葳制作</div>
+
+<div class="header">
+  <h1>蛋白与盐的基质效应</h1>
+  <p>拖动盐浓度滑块，观察盐溶效应与盐析效应的动态变化</p>
+</div>
+
+<div class="main-container">
+  <div class="canvas-wrapper">
+    <canvas id="simCanvas" width="820" height="580"></canvas>
+  </div>
+  <div class="side-panel">
+    <!-- Control Card -->
+    <div class="card">
+      <h3><span class="icon">🎛</span> 参数控制</h3>
+      <div class="slider-group">
+        <label>盐浓度 (NaCl) <span class="val" id="saltVal">0.0 M</span></label>
+        <input type="range" id="saltSlider" min="0" max="100" value="0">
+      </div>
+      <div class="slider-group">
+        <label>温度 <span class="val" id="tempVal">25 °C</span></label>
+        <input type="range" id="tempSlider" min="0" max="60" value="25">
+      </div>
+      <div class="slider-group">
+        <label>pH <span class="val" id="phVal">7.0</span></label>
+        <input type="range" id="phSlider" min="0" max="140" value="70">
+      </div>
+      <div class="btn-group">
+        <button class="btn" id="btnPlay">▶ 播放</button>
+        <button class="btn" id="btnReset">↺ 重置</button>
+      </div>
+    </div>
+
+    <!-- Status Card -->
+    <div class="card">
+      <h3><span class="icon">📊</span> 当前状态</h3>
+      <div class="status-box salt-in" id="statusBox">
+        <div class="phase-title" id="phaseTitle">纯水环境</div>
+        <div id="phaseDesc">蛋白质在纯水中自由分散，表面电荷未受盐离子屏蔽，存在静电排斥。</div>
+      </div>
+      <div style="margin-top: 12px;">
+        <div class="meter-label"><span>蛋白质溶解度</span><span id="solPercent">60%</span></div>
+        <div class="meter"><div class="meter-fill" id="solMeter" style="width:60%; background: linear-gradient(90deg, #64ffda, #7c4dff);"></div></div>
+      </div>
+      <div style="margin-top: 8px;">
+        <div class="meter-label"><span>水合层完整度</span><span id="hydPercent">100%</span></div>
+        <div class="meter"><div class="meter-fill" id="hydMeter" style="width:100%; background: #64ffda;"></div></div>
+      </div>
+    </div>
+
+    <!-- Legend Card -->
+    <div class="card">
+      <h3><span class="icon">🔬</span> 图例说明</h3>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot protein"></div>蛋白质</div>
+        <div class="legend-item"><div class="legend-dot na"></div>Na⁺</div>
+        <div class="legend-item"><div class="legend-dot cl"></div>Cl⁻</div>
+        <div class="legend-item"><div class="legend-dot water"></div>H₂O</div>
+        <div class="legend-item"><div class="legend-dot hydration"></div>水合层</div>
+      </div>
+      <div class="curve-container">
+        <canvas id="curveCanvas" class="curve-canvas" width="280" height="140"></canvas>
+      </div>
+    </div>
+
+    <!-- Info Card -->
+    <div class="card">
+      <h3><span class="icon">📖</span> 机制解读</h3>
+      <div class="info-text" id="mechText">
+        <strong>盐溶效应 (Salting-in):</strong> 低浓度盐中，离子与蛋白质表面电荷结合，降低静电相互作用，增强水合层，溶解度上升。<br><br>
+        <strong>盐析效应 (Salting-out):</strong> 高浓度盐中，大量离子竞争水分子，蛋白质水合层被剥夺，疏水相互作用主导，蛋白质聚集沉淀。
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==============================
+// 主模拟 Canvas
+// ==============================
+const canvas = document.getElementById('simCanvas');
+const ctx = canvas.getContext('2d');
+const W = canvas.width, H = canvas.height;
+
+// 参数
+let saltConc = 0;       // 0-5 M 映射到 0-100 slider
+let temperature = 25;
+let pH = 7.0;
+let autoMode = false;
+let autoDir = 1;
+let animTime = 0;
+
+// UI元素
+const saltSlider = document.getElementById('saltSlider');
+const tempSlider = document.getElementById('tempSlider');
+const phSlider = document.getElementById('phSlider');
+const saltVal = document.getElementById('saltVal');
+const tempVal = document.getElementById('tempVal');
+const phVal = document.getElementById('phVal');
+const statusBox = document.getElementById('statusBox');
+const phaseTitle = document.getElementById('phaseTitle');
+const phaseDesc = document.getElementById('phaseDesc');
+const solPercent = document.getElementById('solPercent');
+const hydPercent = document.getElementById('hydPercent');
+const solMeter = document.getElementById('solMeter');
+const hydMeter = document.getElementById('hydMeter');
+const btnPlay = document.getElementById('btnPlay');
+const btnReset = document.getElementById('btnReset');
+
+// ==============================
+// 粒子系统
+// ==============================
+class Particle {
+  constructor(type, x, y) {
+    this.type = type; // 'protein','na','cl','water'
+    this.x = x;
+    this.y = y;
+    this.vx = (Math.random() - 0.5) * 2;
+    this.vy = (Math.random() - 0.5) * 2;
+    this.radius = type === 'protein' ? 22 + Math.random()*8 :
+                  type === 'water' ? 3 : 5;
+    this.baseY = y;
+    this.chargeSign = type === 'na' ? 1 : type === 'cl' ? -1 : 0;
+    this.angle = Math.random() * Math.PI * 2;
+    this.wobbleSpeed = 0.5 + Math.random() * 1.5;
+    this.hydrationRadius = type === 'protein' ? 38 : 0;
+    this.opacity = 1;
+    // 蛋白质疏水区标记
+    if (type === 'protein') {
+      this.hydrophobicAngle = Math.random() * Math.PI * 2;
+      this.hydrophobicSpan = 0.8 + Math.random() * 0.6;
+    }
+  }
+}
+
+let proteins = [];
+let ions = [];
+let waters = [];
+
+function initParticles() {
+  proteins = [];
+  ions = [];
+  waters = [];
+  // 8个蛋白质
+  for (let i = 0; i < 8; i++) {
+    let x = 120 + Math.random() * (W - 240);
+    let y = 80 + Math.random() * (H - 200);
+    proteins.push(new Particle('protein', x, y));
+  }
+  // 水分子背景（始终存在）
+  for (let i = 0; i < 60; i++) {
+    let x = Math.random() * W;
+    let y = Math.random() * H;
+    waters.push(new Particle('water', x, y));
+  }
+}
+initParticles();
+
+function resetIonCount() {
+  const conc = saltConc;
+  const targetCount = Math.floor(conc * 30); // 0-150个离子对
+  // Na+和Cl-成对
+  while (ions.length < targetCount * 2) {
+    let type = ions.length % 2 === 0 ? 'na' : 'cl';
+    let x = 40 + Math.random() * (W - 80);
+    let y = 40 + Math.random() * (H - 80);
+    ions.push(new Particle(type, x, y));
+  }
+  while (ions.length > targetCount * 2) {
+    ions.pop();
+  }
+}
+
+// ==============================
+// 溶解度曲线 (Cohn方程近似)
+// ==============================
+function getSolubility(c) {
+  // c: 0-5 M
+  // 盐溶区: S = S0 * (1 + Ks * c), Ks~0.5
+  // 盐析区: S = S0 * 10^(-Ks'*c), Ks'~0.3
+  // 峰值在 ~1.5M
+  const S0 = 60;
+  if (c <= 1.5) {
+    return S0 * (1 + 0.5 * c);
+  } else {
+    const peak = S0 * (1 + 0.5 * 1.5);
+    return peak * Math.pow(10, -0.28 * (c - 1.5));
+  }
+}
+
+function getHydration(c) {
+  // 水合层完整度
+  if (c <= 1.0) return 1.0;
+  if (c <= 2.0) return 1.0 - 0.2 * (c - 1.0);
+  return 0.8 - 0.2 * (c - 2.0);
+}
+
+// ==============================
+// 物理更新
+// ==============================
+function updatePhysics(dt) {
+  const conc = saltConc;
+  const sol = getSolubility(conc);
+  const maxSol = 105;
+  const aggregation = 1 - sol / maxSol; // 0=分散, 1=完全聚集
+  
+  // 蛋白质行为
+  const centerX = W / 2;
+  const centerY = H / 2 + 40;
+  
+  proteins.forEach((p, i) => {
+    p.angle += p.wobbleSpeed * dt;
+    
+    // 布朗运动
+    p.vx += (Math.random() - 0.5) * 3;
+    p.vy += (Math.random() - 0.5) * 3;
+    
+    if (conc < 2.0) {
+      // 盐溶/低盐：蛋白质分散，自由运动
+      const repulseRange = 120;
+      proteins.forEach((q, j) => {
+        if (i === j) return;
+        const dx = p.x - q.x;
+        const dy = p.y - q.y;
+        const dist = Math.sqrt(dx*dx + dy*dy);
+        if (dist < repulseRange && dist > 0) {
+          const force = (repulseRange - dist) / repulseRange * 1.5;
+          p.vx += (dx / dist) * force;
+          p.vy += (dy / dist) * force;
+        }
+      });
+      
+      // 保持在画布内
+      if (p.x < 60) p.vx += 1;
+      if (p.x > W - 60) p.vx -= 1;
+      if (p.y < 60) p.vy += 1;
+      if (p.y > H - 100) p.vy -= 1;
+    } else {
+      // 盐析：蛋白质向中心聚集、下沉
+      const dx = centerX - p.x;
+      const dy = (centerY + 60) - p.y;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      const attractForce = aggregation * 0.8;
+      if (dist > 5) {
+        p.vx += (dx / dist) * attractForce;
+        p.vy += (dy / dist) * attractForce;
+      }
+      
+      // 重力沉降
+      p.vy += aggregation * 0.3;
+      
+      // 蛋白质间吸引力
+      proteins.forEach((q, j) => {
+        if (i === j) return;
+        const dx2 = q.x - p.x;
+        const dy2 = q.y - p.y;
+        const dist2 = Math.sqrt(dx2*dx2 + dy2*dy2);
+        if (dist2 > 10 && dist2 < 200) {
+          const f = aggregation * 0.5 / Math.max(dist2, 30);
+          p.vx += dx2 * f;
+          p.vy += dy2 * f;
+        }
+        // 碰撞避免
+        if (dist2 < p.radius + q.radius + 4 && dist2 > 0) {
+          p.vx -= (dx2 / dist2) * 2;
+          p.vy -= (dy2 / dist2) * 2;
+        }
+      });
+    }
+    
+    // 水合层大小
+    const hydration = getHydration(conc);
+    p.hydrationRadius = 38 * hydration;
+    
+    // 阻尼
+    p.vx *= 0.92;
+    p.vy *= 0.92;
+    
+    // 温度影响
+    const tempFactor = 0.8 + (temperature / 60) * 0.4;
+    p.x += p.vx * dt * tempFactor;
+    p.y += p.vy * dt * tempFactor;
+    
+    // 边界
+    p.x = Math.max(35, Math.min(W - 35, p.x));
+    p.y = Math.max(35, Math.min(H - 55, p.y));
+  });
+  
+  // 离子运动
+  ions.forEach(ion => {
+    ion.angle += ion.wobbleSpeed * dt;
+    ion.vx += (Math.random() - 0.5) * 4 * (temperature/25 + 0.5);
+    ion.vy += (Math.random() - 0.5) * 4 * (temperature/25 + 0.5);
+    
+    // 低盐下离子靠近蛋白质（盐溶）
+    if (conc < 2.0) {
+      proteins.forEach(p => {
+        const dx = p.x - ion.x;
+        const dy = p.y - ion.y;
+        const dist = Math.sqrt(dx*dx + dy*dy);
+        if (dist < 80 && dist > p.radius + ion.radius + 2) {
+          const f = 0.15 / Math.max(dist / 80, 0.3);
+          ion.vx += dx * f;
+          ion.vy += dy * f;
+        }
+        if (dist < p.radius + ion.radius + 5) {
+          ion.vx -= (dx / dist) * 2;
+          ion.vy -= (dy / dist) * 2;
+        }
+      });
+    }
+    
+    // 高盐下离子远离蛋白质（竞争水分子）
+    if (conc >= 2.0) {
+      proteins.forEach(p => {
+        const dx = ion.x - p.x;
+        const dy = ion.y - p.y;
+        const dist = Math.sqrt(dx*dx + dy*dy);
+        if (dist < 60 && dist > 0) {
+          const f = 0.3 * (conc - 2.0) / 3.0;
+          ion.vx += (dx / dist) * f;
+          ion.vy += (dy / dist) * f;
+        }
+      });
+    }
+    
+    ion.vx *= 0.9;
+    ion.vy *= 0.9;
+    ion.x += ion.vx * dt;
+    ion.y += ion.vy * dt;
+    ion.x = Math.max(10, Math.min(W - 10, ion.x));
+    ion.y = Math.max(10, Math.min(H - 10, ion.y));
+  });
+  
+  // 水分子
+  waters.forEach(w => {
+    w.angle += w.wobbleSpeed * dt * 0.3;
+    w.vx += (Math.random() - 0.5) * 1.5;
+    w.vy += (Math.random() - 0.5) * 1.5;
+    w.vx *= 0.88;
+    w.vy *= 0.88;
+    w.x += w.vx * dt;
+    w.y += w.vy * dt;
+    
+    // 高盐下水分子被离子吸引
+    if (conc > 1.5) {
+      ions.forEach(ion => {
+        const dx = ion.x - w.x;
+        const dy = ion.y - w.y;
+        const dist = Math.sqrt(dx*dx + dy*dy);
+        if (dist < 30 && dist > 0) {
+          const f = 0.05 * (conc - 1.5) / 3.5;
+          w.vx += (dx / dist) * f;
+          w.vy += (dy / dist) * f;
+        }
+      });
+    }
+    
+    // 低盐下水分子在蛋白质周围形成水合层
+    if (conc < 2.0) {
+      proteins.forEach(p => {
+        const dx = p.x - w.x;
+        const dy = p.y - w.y;
+        const dist = Math.sqrt(dx*dx + dy*dy);
+        const target = p.radius + 15;
+        if (dist < target + 20 && dist > target - 5) {
+          w.vx += dx * 0.01;
+          w.vy += dy * 0.01;
+        }
+      });
+    }
+    
+    w.x = Math.max(3, Math.min(W - 3, w.x));
+    w.y = Math.max(3, Math.min(H - 3, w.y));
+  });
+}
+
+// ==============================
+// 绘制
+// ==============================
+function drawBackground() {
+  // 深色水面背景
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, '#0d1440');
+  grad.addColorStop(0.5, '#0f1a52');
+  grad.addColorStop(1, '#0a1235');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+  
+  // 容器边框
+  ctx.strokeStyle = 'rgba(100,255,218,0.12)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(15, 15, W-30, H-30, 12);
+  ctx.stroke();
+  
+  // 淡网格
+  ctx.strokeStyle = 'rgba(100,255,218,0.03)';
+  ctx.lineWidth = 1;
+  for (let x = 40; x < W; x += 40) {
+    ctx.beginPath(); ctx.moveTo(x, 20); ctx.lineTo(x, H-20); ctx.stroke();
+  }
+  for (let y = 40; y < H; y += 40) {
+    ctx.beginPath(); ctx.moveTo(20, y); ctx.lineTo(W-20, y); ctx.stroke();
+  }
+}
+
+function drawWater() {
+  waters.forEach(w => {
+    const grad = ctx.createRadialGradient(w.x, w.y, 0, w.x, w.y, w.radius * 2);
+    grad.addColorStop(0, 'rgba(80,160,255,0.25)');
+    grad.addColorStop(1, 'rgba(80,160,255,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(w.x, w.y, w.radius * 2, 0, Math.PI * 2);
+    ctx.fill();
+    
+    ctx.fillStyle = 'rgba(120,190,255,0.4)';
+    ctx.beginPath();
+    ctx.arc(w.x, w.y, w.radius, 0, Math.PI * 2);
+    ctx.fill();
+  });
+}
+
+function drawIons() {
+  ions.forEach(ion => {
+    const isNa = ion.type === 'na';
+    const color1 = isNa ? '#7ecbff' : '#7dffca';
+    const color2 = isNa ? '#2980b9' : '#27ae60';
+    const glowColor = isNa ? 'rgba(100,180,255,0.3)' : 'rgba(100,255,180,0.3)';
+    
+    // 发光
+    const glow = ctx.createRadialGradient(ion.x, ion.y, 0, ion.x, ion.y, 14);
+    glow.addColorStop(0, glowColor);
+    glow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(ion.x, ion.y, 14, 0, Math.PI * 2);
+    ctx.fill();
+    
+    // 离子球体
+    const grad = ctx.createRadialGradient(ion.x - 1.5, ion.y - 1.5, 1, ion.x, ion.y, ion.radius);
+    grad.addColorStop(0, color1);
+    grad.addColorStop(1, color2);
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(ion.x, ion.y, ion.radius, 0, Math.PI * 2);
+    ctx.fill();
+    
+    // 电荷标记
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 8px Arial';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(isNa ? '+' : '−', ion.x, ion.y);
+  });
+}
+
+function drawProteins() {
+  const conc = saltConc;
+  const hydration = getHydration(conc);
+  
+  proteins.forEach(p => {
+    // 水合层
+    if (p.hydrationRadius > 5) {
+      const hydAlpha = 0.15 * hydration;
+      const hydGrad = ctx.createRadialGradient(p.x, p.y, p.radius, p.x, p.y, p.hydrationRadius);
+      hydGrad.addColorStop(0, `rgba(100,255,218,${hydAlpha})`);
+      hydGrad.addColorStop(0.7, `rgba(100,200,255,${hydAlpha * 0.5})`);
+      hydGrad.addColorStop(1, 'rgba(100,255,218,0)');
+      ctx.fillStyle = hydGrad;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.hydrationRadius, 0, Math.PI * 2);
+      ctx.fill();
+      
+      // 水合层虚线环
+      ctx.strokeStyle = `rgba(100,255,218,${0.2 * hydration})`;
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.hydrationRadius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    
+    // 蛋白质阴影
+    const shadowGrad = ctx.createRadialGradient(p.x + 3, p.y + 3, 0, p.x + 3, p.y + 3, p.radius + 4);
+    shadowGrad.addColorStop(0, 'rgba(0,0,0,0.3)');
+    shadowGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = shadowGrad;
+    ctx.beginPath();
+    ctx.arc(p.x + 3, p.y + 3, p.radius + 4, 0, Math.PI * 2);
+    ctx.fill();
+    
+    // 蛋白质球体（不规则）
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    
+    // 主体 - 渐变球
+    const bodyGrad = ctx.createRadialGradient(-5, -5, 2, 0, 0, p.radius);
+    bodyGrad.addColorStop(0, '#ffb6f9');
+    bodyGrad.addColorStop(0.4, '#c56cf0');
+    bodyGrad.addColorStop(0.8, '#8e44ad');
+    bodyGrad.addColorStop(1, '#6c3483');
+    ctx.fillStyle = bodyGrad;
+    
+    // 稍微不规则的形状
+    ctx.beginPath();
+    for (let a = 0; a < Math.PI * 2; a += 0.1) {
+      const r = p.radius + Math.sin(a * 3 + p.angle * 0.3) * 2 + Math.cos(a * 5) * 1.5;
+      const px = Math.cos(a) * r;
+      const py = Math.sin(a) * r;
+      if (a === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    
+    // 疏水区标记（黄色区域）
+    if (conc > 1.5) {
+      const ha = p.hydrophobicAngle;
+      const hs = p.hydrophobicSpan;
+      ctx.fillStyle = 'rgba(255,200,50,0.25)';
+      ctx.beginPath();
+      ctx.arc(0, 0, p.radius - 3, ha - hs/2, ha + hs/2);
+      ctx.lineTo(0, 0);
+      ctx.closePath();
+      ctx.fill();
+    }
+    
+    // 高光
+    const hlGrad = ctx.createRadialGradient(-6, -8, 1, -4, -6, p.radius * 0.5);
+    hlGrad.addColorStop(0, 'rgba(255,255,255,0.4)');
+    hlGrad.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = hlGrad;
+    ctx.beginPath();
+    ctx.arc(-4, -6, p.radius * 0.5, 0, Math.PI * 2);
+    ctx.fill();
+    
+    // 表面电荷标记
+    ctx.fillStyle = 'rgba(255,100,200,0.7)';
+    ctx.font = 'bold 7px Arial';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const chargePositions = [
+      { a: 0.3, r: p.radius - 4 },
+      { a: 1.8, r: p.radius - 4 },
+      { a: 3.5, r: p.radius - 4 },
+      { a: 5.0, r: p.radius - 4 },
+    ];
+    chargePositions.forEach(cp => {
+      const cx = Math.cos(cp.a) * cp.r;
+      const cy = Math.sin(cp.a) * cp.r;
+      ctx.fillText(pH < 7 ? '+' : pH > 7 ? '−' : '±', cx, cy);
+    });
+    
+    ctx.restore();
+  });
+  
+  // 高盐下画蛋白质间的疏水作用连线
+  if (conc > 2.0) {
+    const alpha = Math.min(0.4, (conc - 2.0) / 5.0);
+    proteins.forEach((p, i) => {
+      proteins.forEach((q, j) => {
+        if (j <= i) return;
+        const dx = q.x - p.x;
+        const dy = q.y - p.y;
+        const dist = Math.sqrt(dx*dx + dy*dy);
+        if (dist < 80) {
+          ctx.strokeStyle = `rgba(255,180,50,${alpha * (1 - dist/80)})`;
+          ctx.lineWidth = 2;
+          ctx.setLineDash([3, 5]);
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(q.x, q.y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          
+          // 交互标记
+          if (dist < 55) {
+            const mx = (p.x + q.x) / 2;
+            const my = (p.y + q.y) / 2;
+            ctx.fillStyle = `rgba(255,180,50,${alpha * 1.5})`;
+            ctx.font = '10px Microsoft YaHei';
+            ctx.textAlign = 'center';
+            ctx.fillText('疏水作用', mx, my - 8);
+          }
+        }
+      });
+    });
+  }
+}
+
+function drawLabels() {
+  const conc = saltConc;
+  
+  // 顶部状态标题
+  ctx.fillStyle = 'rgba(255,255,255,0.6)';
+  ctx.font = 'bold 16px Microsoft YaHei';
+  ctx.textAlign = 'center';
+  
+  let phaseText = '';
+  let phaseColor = '#64ffda';
+  if (conc < 0.3) {
+    phaseText = '纯水环境';
+    phaseColor = '#64ffda';
+  } else if (conc < 1.5) {
+    phaseText = '盐溶效应 (Salting-in)';
+    phaseColor = '#64ffda';
+  } else if (conc < 2.5) {
+    phaseText = '过渡区域';
+    phaseColor = '#b388ff';
+  } else {
+    phaseText = '盐析效应 (Salting-out)';
+    phaseColor = '#ff6e9c';
+  }
+  
+  ctx.fillStyle = phaseColor;
+  ctx.fillText(phaseText, W/2, 38);
+  
+  // 离子标注（低盐时）
+  if (conc > 0.1 && conc < 2.0) {
+    // 找一个靠近蛋白的Na+标注
+    let nearestNa = null;
+    let minDist = Infinity;
+    ions.filter(i => i.type === 'na').forEach(na => {
+      proteins.forEach(p => {
+        const d = Math.hypot(na.x - p.x, na.y - p.y);
+        if (d < minDist) { minDist = d; nearestNa = na; }
+      });
+    });
+    if (nearestNa && minDist < 60) {
+      ctx.fillStyle = 'rgba(100,255,218,0.5)';
+      ctx.font = '11px Microsoft YaHei';
+      ctx.textAlign = 'left';
+      ctx.fillText('离子屏蔽', nearestNa.x + 10, nearestNa.y - 5);
+      ctx.fillText('表面电荷', nearestNa.x + 10, nearestNa.y + 8);
+    }
+  }
+  
+  // 底部浓度显示
+  ctx.fillStyle = 'rgba(255,255,255,0.35)';
+  ctx.font = '12px Microsoft YaHei';
+  ctx.textAlign = 'center';
+  ctx.fillText(`NaCl: ${conc.toFixed(1)} M  |  T: ${temperature}°C  |  pH: ${pH.toFixed(1)}`, W/2, H - 22);
+}
+
+// ==============================
+// 溶解度曲线绘制
+// ==============================
+function drawCurve() {
+  const cc = document.getElementById('curveCanvas');
+  const cctx = cc.getContext('2d');
+  const cw = cc.width, ch = cc.height;
+  
+  cctx.clearRect(0, 0, cw, ch);
+  
+  // 背景
+  cctx.fillStyle = 'rgba(10,14,39,0.6)';
+  cctx.fillRect(0, 0, cw, ch);
+  
+  // 坐标轴
+  const padL = 35, padR = 15, padT = 15, padB = 28;
+  const plotW = cw - padL - padR;
+  const plotH = ch - padT - padB;
+  
+  cctx.strokeStyle = 'rgba(255,255,255,0.15)';
+  cctx.lineWidth = 1;
+  cctx.beginPath();
+  cctx.moveTo(padL, padT);
+  cctx.lineTo(padL, padT + plotH);
+  cctx.lineTo(padL + plotW, padT + plotH);
+  cctx.stroke();
+  
+  // 轴标签
+  cctx.fillStyle = 'rgba(255,255,255,0.4)';
+  cctx.font = '9px Arial';
+  cctx.textAlign = 'center';
+  cctx.fillText('盐浓度 (M)', padL + plotW/2, ch - 3);
+  cctx.save();
+  cctx.translate(10, padT + plotH/2);
+  cctx.rotate(-Math.PI/2);
+  cctx.fillText('溶解度', 0, 0);
+  cctx.restore();
+  
+  // 刻度
+  cctx.fillStyle = 'rgba(255,255,255,0.3)';
+  cctx.font = '8px Arial';
+  cctx.textAlign = 'center';
+  for (let i = 0; i <= 5; i++) {
+    const x = padL + (i/5) * plotW;
+    cctx.fillText(i.toString(), x, padT + plotH + 12);
+  }
+  
+  // 曲线
+  cctx.beginPath();
+  cctx.lineWidth = 2;
+  const grad = cctx.createLinearGradient(padL, 0, padL + plotW, 0);
+  grad.addColorStop(0, '#64ffda');
+  grad.addColorStop(0.3, '#64ffda');
+  grad.addColorStop(0.5, '#b388ff');
+  grad.addColorStop(0.7, '#ff6e9c');
+  grad.addColorStop(1, '#ff6e9c');
+  cctx.strokeStyle = grad;
+  
+  const maxS = 110;
+  for (let i = 0; i <= 100; i++) {
+    const conc = i / 100 * 5;
+    const sol = getSolubility(conc);
+    const x = padL + (i / 100) * plotW;
+    const y = padT + plotH - (sol / maxS) * plotH;
+    if (i === 0) cctx.moveTo(x, y);
+    else cctx.lineTo(x, y);
+  }
+  cctx.stroke();
+  
+  // 当前位置标记
+  const curConc = saltConc;
+  const curSol = getSolubility(curConc);
+  const mx = padL + (curConc / 5) * plotW;
+  const my = padT + plotH - (curSol / maxS) * plotH;
+  
+  // 竖线
+  cctx.strokeStyle = 'rgba(255,255,255,0.2)';
+  cctx.lineWidth = 1;
+  cctx.setLineDash([3,3]);
+  cctx.beginPath();
+  cctx.moveTo(mx, padT);
+  cctx.lineTo(mx, padT + plotH);
+  cctx.stroke();
+  cctx.setLineDash([]);
+  
+  // 标记点
+  cctx.fillStyle = '#fff';
+  cctx.beginPath();
+  cctx.arc(mx, my, 5, 0, Math.PI * 2);
+  cctx.fill();
+  cctx.fillStyle = '#ff6e9c';
+  cctx.beginPath();
+  cctx.arc(mx, my, 3, 0, Math.PI * 2);
+  cctx.fill();
+  
+  // 盐溶/盐析区域标注
+  cctx.font = '8px Microsoft YaHei';
+  cctx.textAlign = 'center';
+  cctx.fillStyle = 'rgba(100,255,218,0.5)';
+  cctx.fillText('盐溶', padL + plotW * 0.15, padT + 10);
+  cctx.fillStyle = 'rgba(255,110,156,0.5)';
+  cctx.fillText('盐析', padL + plotW * 0.8, padT + 10);
+}
+
+// ==============================
+// UI更新
+// ==============================
+function updateUI() {
+  const conc = saltSlider.value / 100 * 5;
+  saltConc = conc;
+  temperature = parseInt(tempSlider.value);
+  pH = phSlider.value / 10;
+  
+  saltVal.textContent = conc.toFixed(1) + ' M';
+  tempVal.textContent = temperature + ' °C';
+  phVal.textContent = pH.toFixed(1);
+  
+  resetIonCount();
+  
+  const sol = getSolubility(conc);
+  const solP = Math.min(100, Math.round(sol / 1.05));
+  const hyd = getHydration(conc);
+  const hydP = Math.round(hyd * 100);
+  
+  solPercent.textContent = solP + '%';
+  hydPercent.textContent = hydP + '%';
+  solMeter.style.width = solP + '%';
+  hydMeter.style.width = hydP + '%';
+  
+  if (conc < 0.3) {
+    solMeter.style.background = 'linear-gradient(90deg, #64ffda, #5bc0de)';
+    hydMeter.style.background = '#64ffda';
+    statusBox.className = 'status-box salt-in';
+    phaseTitle.textContent = '纯水环境';
+    phaseDesc.textContent = '蛋白质在纯水中自由分散，表面电荷未受屏蔽，分子间静电排斥保持分散状态。溶解度基线。';
+  } else if (conc < 1.5) {
+    solMeter.style.background = 'linear-gradient(90deg, #64ffda, #7c4dff)';
+    hydMeter.style.background = 'linear-gradient(90deg, #64ffda, #5bc0de)';
+    statusBox.className = 'status-box salt-in';
+    phaseTitle.textContent = '盐溶效应 (Salting-in)';
+    phaseDesc.textContent = '低浓度盐离子与蛋白质表面电荷结合，降低分子间静电排斥，增强水合层，蛋白质溶解度上升。遵循Hofmeister序列。';
+  } else if (conc < 2.5) {
+    solMeter.style.background = 'linear-gradient(90deg, #7c4dff, #ff6e9c)';
+    hydMeter.style.background = 'linear-gradient(90deg, #64ffda, #ff6e9c)';
+    statusBox.className = 'status-box transition';
+    phaseTitle.textContent = '过渡区域';
+    phaseDesc.textContent = '盐浓度接近临界值，盐溶效应减弱，盐析效应逐渐显现。蛋白质运动开始受限，水合层开始被破坏。';
+  } else {
+    solMeter.style.background = 'linear-gradient(90deg, #ff6e9c, #c0392b)';
+    hydMeter.style.background = 'linear-gradient(90deg, #ff6e9c, #c0392b)';
+    statusBox.className = 'status-box salt-out';
+    phaseTitle.textContent = '盐析效应 (Salting-out)';
+    phaseDesc.textContent = '高浓度盐离子竞争水分子，剥夺蛋白质水合层，疏水相互作用主导，蛋白质聚集沉淀。这是蛋白质盐析纯化的原理。';
+  }
+  
+  drawCurve();
+}
+
+// ==============================
+// 动画循环
+// ==============================
+let lastTime = performance.now();
+
+function animate(now) {
+  const dt = Math.min((now - lastTime) / 1000, 0.05);
+  lastTime = now;
+  animTime += dt;
+  
+  // 自动播放模式
+  if (autoMode) {
+    let v = parseFloat(saltSlider.value);
+    v += autoDir * 0.6;
+    if (v >= 100) { v = 100; autoDir = -1; }
+    if (v <= 0) { v = 0; autoDir = 1; }
+    saltSlider.value = v;
+    updateUI();
+  }
+  
+  updatePhysics(dt * 30);
+  
+  // 绘制
+  ctx.clearRect(0, 0, W, H);
+  drawBackground();
+  drawWater();
+  drawIons();
+  drawProteins();
+  drawLabels();
+  
+  requestAnimationFrame(animate);
+}
+
+// ==============================
+// 事件绑定
+// ==============================
+saltSlider.addEventListener('input', updateUI);
+tempSlider.addEventListener('input', updateUI);
+phSlider.addEventListener('input', updateUI);
+
+btnPlay.addEventListener('click', () => {
+  autoMode = !autoMode;
+  btnPlay.textContent = autoMode ? '⏸ 暂停' : '▶ 播放';
+  btnPlay.classList.toggle('active', autoMode);
+  if (autoMode) autoDir = 1;
+});
+
+btnReset.addEventListener('click', () => {
+  autoMode = false;
+  btnPlay.textContent = '▶ 播放';
+  btnPlay.classList.remove('active');
+  saltSlider.value = 0;
+  tempSlider.value = 25;
+  phSlider.value = 70;
+  initParticles();
+  updateUI();
+});
+
+// 初始化
+updateUI();
+drawCurve();
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>

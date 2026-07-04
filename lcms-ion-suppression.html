@@ -1,0 +1,151 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LC-MS 鍩鸿川鏁堝簲绉戞櫘鍔ㄧ敾</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#060b1a;font-family:'Microsoft YaHei','PingFang SC',sans-serif;color:#d0d8f0;display:flex;flex-direction:column;align-items:center;min-height:100vh;overflow-x:hidden}
+.header{text-align:center;padding:18px 20px 8px}
+.header h1{font-size:24px;background:linear-gradient(135deg,#4fc3f7,#ab47bc,#ef5350);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:4px}
+.header p{font-size:13px;color:#6b7a99}
+.main{display:flex;gap:16px;padding:8px 16px;flex-wrap:wrap;justify-content:center;max-width:1360px;width:100%}
+.left{display:flex;flex-direction:column;gap:12px;flex:1;min-width:720px}
+.right{width:310px;display:flex;flex-direction:column;gap:12px}
+.card{background:rgba(14,20,50,0.9);border:1px solid rgba(79,195,247,0.12);border-radius:12px;padding:14px;backdrop-filter:blur(8px)}
+.card h3{font-size:13px;color:#4fc3f7;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.card h3 .ic{font-size:16px}
+canvas{display:block;border-radius:10px}
+.sim-canvas{background:#080d22}
+.ms-canvas{background:#080d22}
+.ctrl-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.ctrl-row label{font-size:12px;color:#8892b0;min-width:80px;white-space:nowrap}
+.ctrl-row .val{color:#4fc3f7;font-weight:bold;font-size:13px;min-width:48px;text-align:right}
+input[type=range]{flex:1;-webkit-appearance:none;height:5px;border-radius:3px;background:linear-gradient(90deg,#1a2a5e,#7c4dff,#ef5350);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#4fc3f7;cursor:pointer;box-shadow:0 0 8px rgba(79,195,247,0.4)}
+.btn-row{display:flex;gap:8px;margin-top:6px}
+.btn{flex:1;padding:8px;border:1px solid rgba(79,195,247,0.25);border-radius:8px;background:rgba(79,195,247,0.05);color:#4fc3f7;font-size:12px;cursor:pointer;transition:all .3s;text-align:center}
+.btn:hover{background:rgba(79,195,247,0.12);box-shadow:0 0 12px rgba(79,195,247,0.1)}
+.btn.active{background:rgba(79,195,247,0.18);border-color:#4fc3f7}
+.phase-tabs{display:flex;gap:6px;margin-bottom:6px}
+.phase-tab{flex:1;padding:8px 4px;border:1px solid rgba(79,195,247,0.15);border-radius:8px;background:rgba(79,195,247,0.03);color:#6b7a99;font-size:11px;cursor:pointer;transition:all .3s;text-align:center;line-height:1.4}
+.phase-tab:hover{background:rgba(79,195,247,0.08)}
+.phase-tab.active{background:rgba(79,195,247,0.15);border-color:#4fc3f7;color:#4fc3f7}
+.phase-tab .num{display:block;font-size:16px;font-weight:bold;margin-bottom:2px}
+.status-box{padding:10px;border-radius:8px;font-size:12px;line-height:1.7;transition:all .5s}
+.status-box.clean{background:rgba(79,195,247,0.06);border:1px solid rgba(79,195,247,0.2)}
+.status-box.protein{background:rgba(171,71,188,0.06);border:1px solid rgba(171,71,188,0.2)}
+.status-box.salt{background:rgba(255,167,38,0.06);border:1px solid rgba(255,167,38,0.2)}
+.status-box.both{background:rgba(239,83,80,0.06);border:1px solid rgba(239,83,80,0.2)}
+.status-box .pt{font-size:14px;font-weight:bold;margin-bottom:4px}
+.status-box.clean .pt{color:#4fc3f7}
+.status-box.protein .pt{color:#ce93d8}
+.status-box.salt .pt{color:#ffa726}
+.status-box.both .pt{color:#ef5350}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.legend-item{display:flex;align-items:center;gap:4px;font-size:11px;color:#8892b0}
+.ldot{width:12px;height:12px;border-radius:50%;flex-shrink:0}
+.ldot.analyte{background:radial-gradient(circle at 35% 35%,#69f0ae,#00c853);box-shadow:0 0 4px rgba(0,200,83,0.3)}
+.ldot.protein{background:radial-gradient(circle at 35% 35%,#f48fb1,#c56cf0);box-shadow:0 0 4px rgba(197,108,240,0.3)}
+.ldot.na{background:radial-gradient(circle at 35% 35%,#81d4fa,#2196f3);box-shadow:0 0 4px rgba(33,150,243,0.3)}
+.ldot.cl{background:radial-gradient(circle at 35% 35%,#a5d6a7,#4caf50);box-shadow:0 0 4px rgba(76,175,80,0.3)}
+.ldot.supp{background:radial-gradient(circle at 35% 35%,#888,#555);border:1px dashed #ef5350}
+.meter{height:6px;border-radius:3px;background:rgba(255,255,255,0.04);margin-top:4px;overflow:hidden}
+.meter-fill{height:100%;border-radius:3px;transition:width .4s ease,background .4s ease}
+.meter-label{display:flex;justify-content:space-between;font-size:10px;color:#6b7a99;margin-top:2px}
+.info{font-size:11px;color:#6b7a99;line-height:1.6}
+.info strong{color:#8892b0}
+.watermark{position:fixed;top:16px;right:20px;font-size:14px;letter-spacing:2px;color:rgba(255,255,255,0.18);font-family:'Microsoft YaHei','PingFang SC',sans-serif;pointer-events:none;z-index:9999;text-shadow:0 0 8px rgba(79,195,247,0.1)}
+@media(max-width:1100px){.main{flex-direction:column;align-items:center}.right{width:100%;max-width:720px}.left{min-width:auto;width:100%}}
+</style>
+</head>
+<body>
+<div class="watermark">鐜嬭懗鍒朵綔</div>
+<div class="header">
+  <h1>LC-MS 鍩鸿川鏁堝簲锛氳泲鐧借川涓庣洂鐨勭瀛愭姂鍒?/h1>
+  <p>浠庣數鍠烽浘鐢电鍒拌川璋辨娴?鈥斺€?鐪嬫噦鍩鸿川鏁堝簲鐨勫舰鎴愭満鍒?/p>
+</div>
+<div class="main">
+  <div class="left">
+    <div class="card" style="padding:8px">
+      <canvas id="simCanvas" class="sim-canvas" width="880" height="420"></canvas>
+    </div>
+    <div class="card" style="padding:8px">
+      <canvas id="msCanvas" class="ms-canvas" width="880" height="200"></canvas>
+    </div>
+  </div>
+  <div class="right">
+    <div class="card">
+      <h3><span class="ic">馃幀</span> 婕旂ず闃舵</h3>
+      <div class="phase-tabs">
+        <div class="phase-tab active" data-phase="0"><span class="num">鈶?/span>绾爣鍝?/div>
+        <div class="phase-tab" data-phase="1"><span class="num">鈶?/span>+铔嬬櫧</div>
+        <div class="phase-tab" data-phase="2"><span class="num">鈶?/span>+鐩?/div>
+        <div class="phase-tab" data-phase="3"><span class="num">鈶?/span>娣峰悎</div>
+      </div>
+      <div class="btn-row">
+        <button class="btn" id="btnAuto">鈻?鑷姩鎾斁</button>
+        <button class="btn" id="btnReset">鈫?閲嶇疆</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3><span class="ic">馃帥</span> 鍙傛暟璋冭妭</h3>
+      <div class="ctrl-row">
+        <label>铔嬬櫧璐ㄦ祿搴?/label>
+        <input type="range" id="proteinSlider" min="0" max="100" value="0">
+        <span class="val" id="proteinVal">0</span>
+      </div>
+      <div class="ctrl-row">
+        <label>鐩愭祿搴?/label>
+        <input type="range" id="saltSlider" min="0" max="100" value="0">
+        <span class="val" id="saltVal">0</span>
+      </div>
+      <div class="ctrl-row">
+        <label>娴侀€?/label>
+        <input type="range" id="flowSlider" min="20" max="100" value="50">
+        <span class="val" id="flowVal">50</span>
+      </div>
+    </div>
+    <div class="card">
+      <h3><span class="ic">馃搳</span> 瀹炴椂鐘舵€?/h3>
+      <div class="status-box clean" id="statusBox">
+        <div class="pt" id="ptTitle">绾爣鍝佺數绂?/div>
+        <div id="ptDesc">鍒嗘瀽鐗╁湪ESI婧愪腑楂樻晥鐢电锛岀瀛愪紶杈撻€氱晠锛岃川璋变俊鍙峰己銆?/div>
+      </div>
+      <div style="margin-top:10px">
+        <div class="meter-label"><span>绂诲瓙鍖栨晥鐜?/span><span id="ionPct">100%</span></div>
+        <div class="meter"><div class="meter-fill" id="ionMeter" style="width:100%;background:#4fc3f7"></div></div>
+      </div>
+      <div style="margin-top:6px">
+        <div class="meter-label"><span>淇″彿鍝嶅簲</span><span id="sigPct">100%</span></div>
+        <div class="meter"><div class="meter-fill" id="sigMeter" style="width:100%;background:#69f0ae"></div></div>
+      </div>
+      <div style="margin-top:6px">
+        <div class="meter-label"><span>鍩鸿川鎶戝埗鐜?/span><span id="suppPct">0%</span></div>
+        <div class="meter"><div class="meter-fill" id="suppMeter" style="width:0%;background:#ef5350"></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3><span class="ic">馃敩</span> 鍥句緥</h3>
+      <div class="legend">
+        <div class="legend-item"><div class="ldot analyte"></div>鍒嗘瀽鐗?绂诲瓙)</div>
+        <div class="legend-item"><div class="ldot protein"></div>铔嬬櫧璐?/div>
+        <div class="legend-item"><div class="ldot na"></div>Na鈦?/div>
+        <div class="legend-item"><div class="ldot cl"></div>Cl鈦?/div>
+        <div class="legend-item"><div class="ldot supp"></div>琚姂鍒?/div>
+      </div>
+    </div>
+    <div class="card">
+      <h3><span class="ic">馃摉</span> 鏈哄埗瑙ｈ</h3>
+      <div class="info" id="mechInfo">
+        <strong>鐢靛柗闆剧數绂?ESI)</strong>涓紝甯︾數娑叉淮钂稿彂缂╁皬锛屽垎鏋愮墿鍦ㄦ恫婊磋〃闈㈣幏寰楃數鑽峰悗瑙ｅ惛杩涘叆姘旂浉銆?br><br>
+        <strong>铔嬬櫧璐ㄧ殑绂诲瓙鎶戝埗锛?/strong>澶у垎瀛愯泲鐧借川鍗犳嵁娑叉淮琛ㄩ潰锛岄樆鎸″垎鏋愮墿鍒拌揪琛ㄩ潰鑾风數锛涜泲鐧借川鏈韩绔炰簤鐢佃嵎锛岄檷浣庡垎鏋愮墿鐢电鏁堢巼銆?br><br>
+        <strong>鐩愮殑绂诲瓙鎶戝埗锛?/strong>澶ч噺鐩愮瀛愪紭鍏堝崰鎹恫婊磋〃闈㈢數鑽凤紱褰㈡垚涓庡垎鏋愮墿鐨勫姞鍚堢墿([M+Na]鈦?锛屽垎鏁ｄ俊鍙峰己搴︼紱鐩愮皣绂诲瓙鍗犳嵁璐ㄨ氨妫€娴嬬獥鍙ｏ紝澧炲姞鍖栧鍣０銆?      </div>
+    </div>
+  </div>
+</div>
+<script src="lcms_script.js"></script>
+</body>
+</html>
+

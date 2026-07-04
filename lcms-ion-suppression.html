@@ -1,9 +1,9 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>LC-MS 鍩鸿川鏁堝簲绉戞櫘鍔ㄧ敾</title>
+<title>LC-MS 基质效应科普动画</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{background:#060b1a;font-family:'Microsoft YaHei','PingFang SC',sans-serif;color:#d0d8f0;display:flex;flex-direction:column;align-items:center;min-height:100vh;overflow-x:hidden}
@@ -61,10 +61,10 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 </style>
 </head>
 <body>
-<div class="watermark">鐜嬭懗鍒朵綔</div>
+<div class="watermark">王葳制作</div>
 <div class="header">
-  <h1>LC-MS 鍩鸿川鏁堝簲锛氳泲鐧借川涓庣洂鐨勭瀛愭姂鍒?/h1>
-  <p>浠庣數鍠烽浘鐢电鍒拌川璋辨娴?鈥斺€?鐪嬫噦鍩鸿川鏁堝簲鐨勫舰鎴愭満鍒?/p>
+  <h1>LC-MS 基质效应：蛋白质与盐的离子抑制</h1>
+  <p>从电喷雾电离到质谱检测 —— 看懂基质效应的形成机制</p>
 </div>
 <div class="main">
   <div class="left">
@@ -77,75 +77,75 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
   </div>
   <div class="right">
     <div class="card">
-      <h3><span class="ic">馃幀</span> 婕旂ず闃舵</h3>
+      <h3><span class="ic">🎬</span> 演示阶段</h3>
       <div class="phase-tabs">
-        <div class="phase-tab active" data-phase="0"><span class="num">鈶?/span>绾爣鍝?/div>
-        <div class="phase-tab" data-phase="1"><span class="num">鈶?/span>+铔嬬櫧</div>
-        <div class="phase-tab" data-phase="2"><span class="num">鈶?/span>+鐩?/div>
-        <div class="phase-tab" data-phase="3"><span class="num">鈶?/span>娣峰悎</div>
+        <div class="phase-tab active" data-phase="0"><span class="num">①</span>纯标品</div>
+        <div class="phase-tab" data-phase="1"><span class="num">②</span>+蛋白</div>
+        <div class="phase-tab" data-phase="2"><span class="num">③</span>+盐</div>
+        <div class="phase-tab" data-phase="3"><span class="num">④</span>混合</div>
       </div>
       <div class="btn-row">
-        <button class="btn" id="btnAuto">鈻?鑷姩鎾斁</button>
-        <button class="btn" id="btnReset">鈫?閲嶇疆</button>
+        <button class="btn" id="btnAuto">▶ 自动播放</button>
+        <button class="btn" id="btnReset">↺ 重置</button>
       </div>
     </div>
     <div class="card">
-      <h3><span class="ic">馃帥</span> 鍙傛暟璋冭妭</h3>
+      <h3><span class="ic">🎛</span> 参数调节</h3>
       <div class="ctrl-row">
-        <label>铔嬬櫧璐ㄦ祿搴?/label>
+        <label>蛋白质浓度</label>
         <input type="range" id="proteinSlider" min="0" max="100" value="0">
         <span class="val" id="proteinVal">0</span>
       </div>
       <div class="ctrl-row">
-        <label>鐩愭祿搴?/label>
+        <label>盐浓度</label>
         <input type="range" id="saltSlider" min="0" max="100" value="0">
         <span class="val" id="saltVal">0</span>
       </div>
       <div class="ctrl-row">
-        <label>娴侀€?/label>
+        <label>流速</label>
         <input type="range" id="flowSlider" min="20" max="100" value="50">
         <span class="val" id="flowVal">50</span>
       </div>
     </div>
     <div class="card">
-      <h3><span class="ic">馃搳</span> 瀹炴椂鐘舵€?/h3>
+      <h3><span class="ic">📊</span> 实时状态</h3>
       <div class="status-box clean" id="statusBox">
-        <div class="pt" id="ptTitle">绾爣鍝佺數绂?/div>
-        <div id="ptDesc">鍒嗘瀽鐗╁湪ESI婧愪腑楂樻晥鐢电锛岀瀛愪紶杈撻€氱晠锛岃川璋变俊鍙峰己銆?/div>
+        <div class="pt" id="ptTitle">纯标品电离</div>
+        <div id="ptDesc">分析物在ESI源中高效电离，离子传输通畅，质谱信号强。</div>
       </div>
       <div style="margin-top:10px">
-        <div class="meter-label"><span>绂诲瓙鍖栨晥鐜?/span><span id="ionPct">100%</span></div>
+        <div class="meter-label"><span>离子化效率</span><span id="ionPct">100%</span></div>
         <div class="meter"><div class="meter-fill" id="ionMeter" style="width:100%;background:#4fc3f7"></div></div>
       </div>
       <div style="margin-top:6px">
-        <div class="meter-label"><span>淇″彿鍝嶅簲</span><span id="sigPct">100%</span></div>
+        <div class="meter-label"><span>信号响应</span><span id="sigPct">100%</span></div>
         <div class="meter"><div class="meter-fill" id="sigMeter" style="width:100%;background:#69f0ae"></div></div>
       </div>
       <div style="margin-top:6px">
-        <div class="meter-label"><span>鍩鸿川鎶戝埗鐜?/span><span id="suppPct">0%</span></div>
+        <div class="meter-label"><span>基质抑制率</span><span id="suppPct">0%</span></div>
         <div class="meter"><div class="meter-fill" id="suppMeter" style="width:0%;background:#ef5350"></div></div>
       </div>
     </div>
     <div class="card">
-      <h3><span class="ic">馃敩</span> 鍥句緥</h3>
+      <h3><span class="ic">🔬</span> 图例</h3>
       <div class="legend">
-        <div class="legend-item"><div class="ldot analyte"></div>鍒嗘瀽鐗?绂诲瓙)</div>
-        <div class="legend-item"><div class="ldot protein"></div>铔嬬櫧璐?/div>
-        <div class="legend-item"><div class="ldot na"></div>Na鈦?/div>
-        <div class="legend-item"><div class="ldot cl"></div>Cl鈦?/div>
-        <div class="legend-item"><div class="ldot supp"></div>琚姂鍒?/div>
+        <div class="legend-item"><div class="ldot analyte"></div>分析物(离子)</div>
+        <div class="legend-item"><div class="ldot protein"></div>蛋白质</div>
+        <div class="legend-item"><div class="ldot na"></div>Na⁺</div>
+        <div class="legend-item"><div class="ldot cl"></div>Cl⁻</div>
+        <div class="legend-item"><div class="ldot supp"></div>被抑制</div>
       </div>
     </div>
     <div class="card">
-      <h3><span class="ic">馃摉</span> 鏈哄埗瑙ｈ</h3>
+      <h3><span class="ic">📖</span> 机制解读</h3>
       <div class="info" id="mechInfo">
-        <strong>鐢靛柗闆剧數绂?ESI)</strong>涓紝甯︾數娑叉淮钂稿彂缂╁皬锛屽垎鏋愮墿鍦ㄦ恫婊磋〃闈㈣幏寰楃數鑽峰悗瑙ｅ惛杩涘叆姘旂浉銆?br><br>
-        <strong>铔嬬櫧璐ㄧ殑绂诲瓙鎶戝埗锛?/strong>澶у垎瀛愯泲鐧借川鍗犳嵁娑叉淮琛ㄩ潰锛岄樆鎸″垎鏋愮墿鍒拌揪琛ㄩ潰鑾风數锛涜泲鐧借川鏈韩绔炰簤鐢佃嵎锛岄檷浣庡垎鏋愮墿鐢电鏁堢巼銆?br><br>
-        <strong>鐩愮殑绂诲瓙鎶戝埗锛?/strong>澶ч噺鐩愮瀛愪紭鍏堝崰鎹恫婊磋〃闈㈢數鑽凤紱褰㈡垚涓庡垎鏋愮墿鐨勫姞鍚堢墿([M+Na]鈦?锛屽垎鏁ｄ俊鍙峰己搴︼紱鐩愮皣绂诲瓙鍗犳嵁璐ㄨ氨妫€娴嬬獥鍙ｏ紝澧炲姞鍖栧鍣０銆?      </div>
+        <strong>电喷雾电离(ESI)</strong>中，带电液滴蒸发缩小，分析物在液滴表面获得电荷后解吸进入气相。<br><br>
+        <strong>蛋白质的离子抑制：</strong>大分子蛋白质占据液滴表面，阻挡分析物到达表面获电；蛋白质本身竞争电荷，降低分析物电离效率。<br><br>
+        <strong>盐的离子抑制：</strong>大量盐离子优先占据液滴表面电荷；形成与分析物的加合物([M+Na]⁺)，分散信号强度；盐簇离子占据质谱检测窗口，增加化学噪声。
+      </div>
     </div>
   </div>
 </div>
 <script src="lcms_script.js"></script>
 </body>
 </html>
-
